@@ -16,7 +16,7 @@ excluded). Raw output: [results.json](results.json). Both graphs are committed i
 | Loop groups counting every import | 1 group of 8 | 10 groups, 190 modules |
 | Scan and store | 0.07 s | 1.26 s |
 | `cycles` | 0.001 s | 0.010 s |
-| `impact` | 0.001 s (`requests.compat`: 13 dependents) | 0.022 s (`sklearn.utils.validation`: 237 dependents) |
+| `impact` | 0.001 s (`requests.compat`: 13 dependents) | 0.008 s (`sklearn.utils.validation`: 237 dependents) |
 
 Times are from one run on a shared cloud CPU.
 
