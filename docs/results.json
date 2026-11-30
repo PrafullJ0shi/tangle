@@ -1,0 +1,124 @@
+{
+  "requests": {
+    "distribution": "requests",
+    "version": "2.34.2",
+    "excluded_folders": [],
+    "modules": 19,
+    "internal_imports": 80,
+    "by_kind": {
+      "top": 61,
+      "typing": 19
+    },
+    "outside_packages": 42,
+    "skipped_files": 0,
+    "store_bytes": 81920,
+    "cycle_groups_import_time": {
+      "groups": 0,
+      "modules": 0,
+      "largest": 0
+    },
+    "cycle_groups_without_parent_imports": {
+      "groups": 0,
+      "modules": 0,
+      "examples": []
+    },
+    "cycle_groups_any_import": {
+      "groups": 1,
+      "modules": 8
+    },
+    "most_imported": [
+      {
+        "module": "requests.compat",
+        "importers": 10
+      },
+      {
+        "module": "requests.models",
+        "importers": 10
+      },
+      {
+        "module": "requests._types",
+        "importers": 7
+      },
+      {
+        "module": "requests.cookies",
+        "importers": 6
+      },
+      {
+        "module": "requests.structures",
+        "importers": 6
+      }
+    ],
+    "impact_probe": {
+      "module": "requests.compat",
+      "dependents": 13
+    },
+    "seconds": {
+      "scan_and_store": 0.07,
+      "cycles": 0.001,
+      "impact": 0.001
+    }
+  },
+  "sklearn": {
+    "distribution": "scikit-learn",
+    "version": "1.9.1",
+    "excluded_folders": [
+      "tests",
+      "_test_common"
+    ],
+    "modules": 351,
+    "internal_imports": 1774,
+    "by_kind": {
+      "lazy": 31,
+      "top": 1741,
+      "typing": 2
+    },
+    "outside_packages": 93,
+    "skipped_files": 0,
+    "store_bytes": 692224,
+    "cycle_groups_import_time": {
+      "groups": 17,
+      "modules": 90,
+      "largest": 18
+    },
+    "cycle_groups_without_parent_imports": {
+      "groups": 0,
+      "modules": 0,
+      "examples": []
+    },
+    "cycle_groups_any_import": {
+      "groups": 10,
+      "modules": 190
+    },
+    "most_imported": [
+      {
+        "module": "sklearn.utils._param_validation",
+        "importers": 147
+      },
+      {
+        "module": "sklearn.utils.validation",
+        "importers": 141
+      },
+      {
+        "module": "sklearn.base",
+        "importers": 132
+      },
+      {
+        "module": "sklearn.utils",
+        "importers": 130
+      },
+      {
+        "module": "sklearn.utils.extmath",
+        "importers": 52
+      }
+    ],
+    "impact_probe": {
+      "module": "sklearn.utils.validation",
+      "dependents": 237
+    },
+    "seconds": {
+      "scan_and_store": 1.26,
+      "cycles": 0.01,
+      "impact": 0.008
+    }
+  }
+}
