@@ -92,6 +92,22 @@ tangle cycles --strict      # exit code 1 if there are import-time loops, for CI
 
 Every command takes `--json`.
 
+## Where the data lives
+
+- [`examples/sklearn.rl`](examples/sklearn.rl): Relate single-file store of scikit-learn
+  1.9.1 (351 modules, 1,774 internal imports, 676 KB).
+- [`examples/requests.rl`](examples/requests.rl): requests 2.34.2 (19 modules, 80 internal
+  imports, 80 KB).
+- `tangle.rl` in the working folder for your own scans (change it with `--db`).
+
+Open a store with any Relate client, for example in Python:
+
+```python
+import relate
+conn = relate.connect("examples/sklearn.rl", read_only=True)
+conn.execute("MATCH (m:Module)<-[:IMPORTS]-(d) RETURN m.name AS m, count(d) AS n ORDER BY n DESC LIMIT 3").data()
+```
+
 ## Results
 
 On the installed copies of requests 2.34.2 and scikit-learn 1.9.1 ([full results](docs/RESULTS.md)):
