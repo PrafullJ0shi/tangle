@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tangle"
+version = "0.1.0"
+description = "Map a Python project's imports into a Relate graph database and query it with Cypher"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Prafull Joshi", email = "prafulljoshi92@gmail.com"}]
+requires-python = ">=3.10"
+dependencies = ["relate-db>=1.4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+tangle = "tangle.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

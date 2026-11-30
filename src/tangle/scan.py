@@ -43,10 +43,12 @@ class ScanResult:
 def module_name(path: Path, root: Path) -> tuple[str, bool]:
     rel = path.relative_to(root).with_suffix("")
     parts = list(rel.parts)
+    if (root / "__init__.py").exists():   # the root is itself a package: names start with it
+        parts = [root.name] + parts
     is_pkg = parts[-1] == "__init__"
     if is_pkg:
         parts = parts[:-1]
-    return ".".join(parts) if parts else root.name, is_pkg
+    return ".".join(parts), is_pkg
 
 
 def _is_type_checking(test: ast.expr) -> bool:
@@ -95,11 +97,12 @@ class _Visitor(ast.NodeVisitor):
         self.out.append(Import(self.mod.name, base, [a.name for a in node.names], node.lineno, self.kind()))
 
 
-def scan(root: str | Path) -> ScanResult:
+def scan(root: str | Path, exclude: set[str] | None = None) -> ScanResult:
     """Scan a directory. Module names are dotted paths relative to `root`."""
     root = Path(root).resolve()
     res = ScanResult(str(root))
-    files = sorted(p for p in root.rglob("*.py") if not (set(p.relative_to(root).parts[:-1]) & SKIP_DIRS))
+    skip = SKIP_DIRS | set(exclude or ())
+    files = sorted(p for p in root.rglob("*.py") if not (set(p.relative_to(root).parts[:-1]) & skip))
     for f in files:
         name, is_pkg = module_name(f, root)
         try:
