@@ -79,12 +79,27 @@ def externals(conn, limit=15) -> list[dict]:
                       "count(DISTINCT m) AS modules ORDER BY modules DESC, package LIMIT $k", {"k": limit})
 
 
+def edges(conn, kinds) -> list[tuple[str, str]]:
+    q = ("MATCH (a:Module)-[r:IMPORTS]->(b:Module) "
+         f"WHERE r.kind IN {kinds_filter(list(kinds))} RETURN a.name AS a, b.name AS b")
+    return [(r["a"], r["b"]) for r in rows(conn, q)]
+
+
 def impact(conn, module: str, kinds=("top", "lazy")) -> list[str]:
-    """Every module that imports `module`, directly or through others."""
-    q = ("MATCH (m:Module {name: $name})<-[rs:IMPORTS*1..]-(d:Module) "
-         f"WHERE all(r IN rs WHERE r.kind IN {kinds_filter(list(kinds))}) "
-         "RETURN DISTINCT d.name AS name ORDER BY name")
-    return [r["name"] for r in rows(conn, q, {"name": module})]
+    """Every module that imports `module`, directly or through others.
+
+    Walks the graph one hop at a time with Cypher (breadth first), so the cost grows with
+    the number of modules, not with the number of paths between them.
+    """
+    q = ("MATCH (d:Module)-[r:IMPORTS]->(m:Module) WHERE m.name IN $frontier "
+         f"AND r.kind IN {kinds_filter(list(kinds))} RETURN DISTINCT d.name AS name")
+    seen, frontier = {module}, [module]
+    while frontier:
+        found = [r["name"] for r in rows(conn, q, {"frontier": frontier})]
+        frontier = [n for n in found if n not in seen]
+        seen.update(frontier)
+    seen.discard(module)
+    return sorted(seen)
 
 
 def why(conn, a: str, b: str) -> list[dict] | None:
@@ -100,19 +115,80 @@ def why(conn, a: str, b: str) -> list[dict] | None:
             for n, p, ln, k in zip(r["names"], r["paths"], r["lines"] + [None], r["kinds"] + [None])]
 
 
-def cycles(conn, max_len: int = 6, kinds=("top",)) -> list[list[str]]:
-    """Distinct import cycles up to max_len modules, using only the given kinds of import."""
-    q = (f"MATCH p = (a:Module)-[rs:IMPORTS*1..{int(max_len)}]->(a) "
-         f"WHERE all(r IN rs WHERE r.kind IN {kinds_filter(list(kinds))}) "
-         "RETURN [n IN nodes(p) | n.name] AS c")
-    seen, out = set(), []
-    for r in rows(conn, q):
-        c = r["c"][:-1]
-        if len(set(c)) != len(c):
-            continue  # a walk that repeats a module is not a simple cycle
-        i = c.index(min(c))
-        canon = tuple(c[i:] + c[:i])
-        if canon not in seen:
-            seen.add(canon)
-            out.append(list(canon))
-    return sorted(out, key=lambda c: (len(c), c))
+def tangles(conn, kinds=("top",), ignore_parents: bool = False) -> list[dict]:
+    """Groups of modules that reach each other through imports (strongly connected
+    components with more than one module), each with one shortest example cycle.
+
+    Every module in a group can be reached from every other, so changing one can break an
+    import in any of them. With ignore_parents, imports from a submodule to one of its own
+    parent packages are left out; that pattern is common and usually works. Edges come from Cypher; the grouping is Tarjan's algorithm.
+    """
+    adj: dict[str, list[str]] = {}
+    for a, b in edges(conn, kinds):
+        if ignore_parents and a.startswith(b + "."):
+            continue  # a submodule importing its own package: usually intentional
+        adj.setdefault(a, []).append(b)
+        adj.setdefault(b, [])
+    groups = scc(adj)
+    out = []
+    for g in groups:
+        if len(g) < 2:
+            continue
+        members = set(g)
+        start = min(g)
+        out.append({"size": len(g), "modules": sorted(g), "example": shortest_cycle(adj, start, members)})
+    return sorted(out, key=lambda d: (-d["size"], d["modules"]))
+
+
+def scc(adj: dict[str, list[str]]) -> list[list[str]]:
+    """Tarjan's strongly connected components, iterative (no recursion limit)."""
+    index, low, on, stack, out, counter = {}, {}, set(), [], [], [0]
+    for root in sorted(adj):
+        if root in index:
+            continue
+        work = [(root, iter(sorted(adj[root])))]
+        index[root] = low[root] = counter[0]; counter[0] += 1
+        stack.append(root); on.add(root)
+        while work:
+            v, it = work[-1]
+            nxt = next(it, None)
+            if nxt is not None:
+                if nxt not in index:
+                    index[nxt] = low[nxt] = counter[0]; counter[0] += 1
+                    stack.append(nxt); on.add(nxt)
+                    work.append((nxt, iter(sorted(adj[nxt]))))
+                elif nxt in on:
+                    low[v] = min(low[v], index[nxt])
+                continue
+            work.pop()
+            if work:
+                low[work[-1][0]] = min(low[work[-1][0]], low[v])
+            if low[v] == index[v]:
+                comp = []
+                while True:
+                    w = stack.pop(); on.discard(w); comp.append(w)
+                    if w == v:
+                        break
+                out.append(comp)
+    return out
+
+
+def shortest_cycle(adj, start, members) -> list[str]:
+    """Breadth-first search for the shortest cycle through `start` inside `members`."""
+    prev, q = {start: None}, [start]
+    while q:
+        nq = []
+        for v in q:
+            for w in sorted(adj[v]):
+                if w not in members:
+                    continue
+                if w == start:
+                    path = [v]
+                    while prev[path[-1]] is not None:
+                        path.append(prev[path[-1]])
+                    return path[::-1]
+                if w not in prev:
+                    prev[w] = v
+                    nq.append(w)
+        q = nq
+    return [start]
