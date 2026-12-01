@@ -10,13 +10,18 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-0F6E6E">
   <img alt="Tests: 10 passed" src="https://img.shields.io/badge/pytest-10%20passed-0F6E6E">
   <a href="https://relatedb.ai"><img alt="Graph: Relate, single file" src="https://img.shields.io/badge/graph-Relate%20single%20file-0F6E6E"></a>
+  <a href="docs/RESULTS.md"><img alt="scikit-learn: 351 modules mapped" src="https://img.shields.io/badge/scikit--learn-351%20modules-0F6E6E"></a>
 </p>
+
+# tangle: a Python import graph and circular import finder, stored in a Relate graph database
 
 **tangle** maps every import in a Python project into a graph and answers the questions you
 ask before changing code: what depends on this module, why does A end up importing B, and
 where are the import loops? The graph is stored in one [Relate](https://relatedb.ai) file, so
 every answer is a short Cypher query, and the file can be kept, shared and queried later
 without scanning again.
+
+**Project page:** [prafullj0shi.github.io/tangle](https://prafullj0shi.github.io/tangle/)
 
 ## Use case
 
@@ -34,6 +39,15 @@ outside package**. tangle turns those into a graph and gives four answers:
 | Loops in scikit-learn | Why and impact |
 |---|---|
 | ![17 import-time loop groups in scikit-learn, none left without parent-package imports](docs/assets/demo-cycles.png) | ![The import chain from requests.api to requests.compat with lines; 237 modules depend on sklearn.utils.validation](docs/assets/demo-why-impact.png) |
+
+## How it works
+
+```mermaid
+flowchart LR
+  P["Python project<br/>*.py files"] -->|"AST scan"| S["scan.py<br/>resolve imports"]
+  S -->|"Module, External, IMPORTS"| R[("tangle.rl<br/>Relate single file")]
+  R -->|Cypher| Q["impact · why · cycles · top · query"]
+```
 
 ## How it uses Relate
 
@@ -125,15 +139,14 @@ line 17 imports `from sklearn import __version__`, while `sklearn/__init__.py` l
 imports `sklearn.base`), a pattern that works when the order is right. requests has a loop
 only through type-checking imports, which never run.
 
-Limits: static analysis only, so `importlib.import_module(name)` is not seen; compiled
-extension modules are not nodes.
-
 ## Tests
 
 ```powershell
 pytest                              # 10 tests on a fixture project
 python scripts/build_examples.py    # rebuild examples/*.rl and docs/results.json
 ```
+
+Result on 1 December 2026: 10 passed, 0 failed.
 
 ## Project layout
 
@@ -151,6 +164,23 @@ tests/                  pytest suite and a small fixture project
 
 [Method](docs/METHOD.md) · [Results](docs/RESULTS.md) · [Roadmap](docs/ROADMAP.md) ·
 [Changelog](CHANGELOG.md) · [Design notes](DESIGN.md)
+
+## Roadmap
+
+- `tangle diff old.rl new.rl`: new loops and new dependents introduced by a change, for pull
+  request checks.
+- Layer rules ("`app.ui` must not import `app.db`") checked with Cypher.
+- An interactive view that loads the `.rl` file in the browser.
+
+Full list: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Limits
+
+- Static analysis only, so `importlib.import_module(name)` and other dynamic imports are not
+  seen.
+- Compiled extension modules are not nodes.
+- Tested on two real projects (requests and scikit-learn) and a fixture; very large monorepos
+  have not been measured.
 
 ## Credits
 
