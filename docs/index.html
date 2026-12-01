@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tangle: Python import graph and circular import finder with Relate</title>
+  <!-- seo -->
+  <meta name="description" content="Map every import in a Python project into a Relate graph database and ask what depends on what, why A imports B, and where the circular imports are. Python CLI with Cypher queries.">
+  <meta name="author" content="Prafull Joshi">
+  <link rel="canonical" href="https://prafullj0shi.github.io/tangle/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tangle">
+  <meta property="og:title" content="tangle: Python import graph and circular import finder with Relate">
+  <meta property="og:description" content="Map every import in a Python project into a Relate graph database and ask what depends on what, why A imports B, and where the circular imports are. Python CLI with Cypher queries.">
+  <meta property="og:url" content="https://prafullj0shi.github.io/tangle/">
+  <meta property="og:image" content="https://prafullj0shi.github.io/tangle/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="tangle: Python import graph and circular import finder with Relate">
+  <meta name="twitter:description" content="Map every import in a Python project into a Relate graph database and ask what depends on what, why A imports B, and where the circular imports are. Python CLI with Cypher queries.">
+  <meta name="twitter:image" content="https://prafullj0shi.github.io/tangle/assets/social-preview.png">
+  <!-- /seo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Fira+Code:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --paper:#FAF9F6; --ink:#1B1D22; --muted:#5B606B; --rule:#DAD7CF; --accent:#0F6E6E; --code:#F1EFEA; }
+    @media (prefers-color-scheme: dark) { :root { --paper:#14161A; --ink:#ECEAE5; --muted:#A2A6AF; --rule:#2C2F36; --accent:#6FC7C2; --code:#1D2025; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 'Sora', system-ui, sans-serif; }
+    main { max-width: 920px; margin: 0 auto; padding: 56px 24px 72px; }
+    h1 { font-family:'Sora', serif; font-size: 56px; line-height:1; margin:0 0 8px; border-left: 8px solid var(--accent); padding-left: 16px; }
+    h2 { font-family:'Sora', serif; font-size: 24px; margin: 40px 0 8px; }
+    .lead { font-size: 20px; color: var(--ink); max-width: 760px; }
+    .links { color: var(--muted); }
+    a { color: var(--accent); }
+    pre { background: var(--code); border:1px solid var(--rule); border-radius:4px; padding:16px; overflow:auto; font: 14px/1.5 'Fira Code', monospace; }
+    figure { margin: 24px 0; } figure img { width:100%; border:1px solid var(--rule); border-radius:4px; }
+    figcaption { color: var(--muted); font-size: 14px; }
+    li { margin: 4px 0; }
+    footer { margin-top: 48px; border-top:1px solid var(--rule); padding-top:16px; color:var(--muted); font-size:14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>tangle</h1>
+    <p class="lead">tangle maps every import in a Python project into a <a href="https://relatedb.ai">Relate</a> graph database stored in one file, then answers the questions you ask before changing code: what depends on this module, why does A end up importing B, and where are the circular imports?</p>
+    <p class="links"><a href="https://github.com/PrafullJ0shi/tangle">Source on GitHub</a> · <a href="https://github.com/PrafullJ0shi/tangle/blob/main/docs/METHOD.md">Method</a> · <a href="https://github.com/PrafullJ0shi/tangle/blob/main/docs/RESULTS.md">Results</a></p>
+    <figure><img src="assets/demo-cycles.png" alt="17 import-time loop groups in scikit-learn, none left without parent-package imports" loading="lazy"><figcaption>17 import-time loop groups in scikit-learn, none left without parent-package imports</figcaption></figure>
+    <figure><img src="assets/demo-why-impact.png" alt="The import chain from requests.api to requests.compat with lines; 237 modules depend on sklearn.utils.validation" loading="lazy"><figcaption>The import chain from requests.api to requests.compat with lines; 237 modules depend on sklearn.utils.validation</figcaption></figure>
+    <h2>What is measured</h2>
+    <ul>
+      <li>scikit-learn 1.9.1: 351 modules, 1,774 internal imports, 17 import-time loop groups (90 modules), all through a submodule importing its own package. Scan and store in 1.26 s; store file 676 KB.</li>
+      <li>requests 2.34.2: 19 modules, 80 internal imports, no import-time loops. Scan and store in 0.07 s; store file 80 KB.</li>
+      <li>pytest: 10 passed, 0 failed.</li>
+    </ul>
+    <h2>Install on Windows</h2>
+    <pre>git clone https://github.com/PrafullJ0shi/tangle
+cd tangle
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e &quot;.[dev]&quot;</pre>
+    <h2>Use it</h2>
+    <pre>tangle cycles --db examples\sklearn.rl
+tangle why requests.api requests.compat --db examples\requests.rl
+tangle impact sklearn.utils.validation --db examples\sklearn.rl
+tangle scan path\to\your\project --exclude tests
+tangle cycles --strict      # exit code 1 on import-time loops, for CI</pre>
+    <footer>MIT licence. Built with AI-assisted coding; every figure comes from a script in the repository. Source: <a href="https://github.com/PrafullJ0shi/tangle">github.com/PrafullJ0shi/tangle</a></footer>
+  </main>
+</body>
+</html>
